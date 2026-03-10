@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Time Card">
+<meta name="theme-color" content="#0f1117">
+<title>Manny's Time Card</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1117;--surface:#1a1d27;--surface2:#222636;--border:#2e3347;--accent:#f5c842;--accent2:#4ade80;--accent3:#60a5fa;--danger:#f87171;--text:#e8eaf0;--text2:#8b91a8;--text3:#555e7a;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;padding-bottom:80px;}
+
+/* HEADER */
+.header{background:linear-gradient(135deg,#1a1d27,#0f1117);border-bottom:1px solid var(–border);padding:16px 18px;position:sticky;top:0;z-index:100;}
+.header-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.header-name{font-family:‘Space Mono’,monospace;font-size:17px;font-weight:700;color:var(–accent);}
+.header-sub{font-size:11px;color:var(–text2);margin-top:2px;}
+.rate-box{display:flex;align-items:center;gap:6px;background:var(–surface2);border:1px solid var(–border);border-radius:10px;padding:7px 12px;}
+.rate-input{background:transparent;border:none;outline:none;font-family:‘Space Mono’,monospace;font-size:18px;font-weight:700;color:var(–accent);width:60px;text-align:right;}
+
+/* SAVE INDICATOR */
+.save-bar{background:var(–surface);border-bottom:1px solid var(–border);padding:8px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.save-indicator{font-size:11px;font-weight:600;display:flex;align-items:center;gap:6px;}
+.save-dot{width:7px;height:7px;border-radius:50%;background:var(–accent2);}
+.save-dot.saving{background:var(–accent);animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.install-hint{font-size:11px;color:var(–text3);font-style:italic;}
+
+/* SCAN BAR */
+.scan-bar{padding:12px 18px;background:var(–surface);border-bottom:1px solid var(–border);display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.scan-btn{display:flex;align-items:center;gap:7px;background:var(–accent);color:#000;font-size:13px;font-weight:700;padding:10px 16px;border-radius:10px;border:none;cursor:pointer;white-space:nowrap;}
+#fileInput{display:none;}
+.scan-hint{font-size:11px;color:var(–text2);line-height:1.5;flex:1;}
+.scan-status{font-size:12px;font-weight:600;padding:5px 12px;border-radius:8px;display:none;width:100%;}
+.scan-status.loading{background:rgba(96,165,250,0.15);color:var(–accent3);display:block;}
+.scan-status.success{background:rgba(74,222,128,0.15);color:var(–accent2);display:block;}
+.scan-status.error{background:rgba(248,113,113,0.15);color:var(–danger);display:block;}
+
+/* STATS */
+.stats-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 18px;background:var(–surface);border-bottom:1px solid var(–border);}
+.stat{background:var(–surface2);border:1px solid var(–border);border-radius:10px;padding:10px 12px;}
+.stat-label{font-size:9px;color:var(–text3);text-transform:uppercase;letter-spacing:0.8px;font-weight:600;}
+.stat-val{font-family:‘Space Mono’,monospace;font-size:16px;font-weight:700;margin-top:3px;}
+.gold{color:var(–accent);}.green{color:var(–accent2);}.blue{color:var(–accent3);}.pink{color:#fb7185;}
+
+/* GOAL */
+.goal-section{margin:14px 18px;background:var(–surface2);border:1px solid var(–border);border-radius:12px;padding:14px 16px;}
+.goal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
+.goal-title{font-size:11px;font-weight:600;color:var(–text2);text-transform:uppercase;letter-spacing:0.8px;}
+.goal-row{display:flex;align-items:center;gap:6px;}
+.goal-input{background:var(–surface);border:1px solid var(–border);color:var(–accent);font-family:‘Space Mono’,monospace;font-size:15px;font-weight:700;width:95px;padding:5px 8px;border-radius:6px;outline:none;text-align:right;}
+.progress-bg{height:10px;background:var(–bg);border-radius:99px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(–accent3),var(–accent2));border-radius:99px;transition:width 0.5s ease;min-width:2px;}
+.goal-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;}
+.goal-stat{font-size:11px;color:var(–text2);}
+.goal-stat span{font-family:‘Space Mono’,monospace;font-weight:700;color:var(–text);}
+
+/* SECTIONS */
+.section{margin:14px 18px 0;}
+.section-header{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.sdot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.sttl{font-size:11px;font-weight:600;color:var(–text2);text-transform:uppercase;letter-spacing:0.8px;}
+.shrs{font-family:‘Space Mono’,monospace;font-size:10px;color:var(–text3);margin-left:auto;}
+
+.table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(–border);}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{background:var(–surface);padding:8px 10px;text-align:left;font-size:9px;font-weight:600;color:var(–text3);text-transform:uppercase;letter-spacing:0.7px;border-bottom:1px solid var(–border);white-space:nowrap;}
+tbody tr{border-bottom:1px solid var(–border);}
+tbody tr:last-child{border-bottom:none;}
+tbody tr.r-jan{background:rgba(59,130,246,0.06);}
+tbody tr.r-trans{background:rgba(245,200,66,0.06);}
+tbody tr.r-feb{background:rgba(74,222,128,0.06);}
+tbody tr.r-mar{background:rgba(251,113,133,0.06);}
+td{padding:7px 10px;vertical-align:middle;}
+
+.ed{background:transparent;border:1px solid transparent;color:var(–text);font-family:‘DM Sans’,sans-serif;font-size:12px;padding:3px 5px;border-radius:5px;outline:none;width:100%;min-width:50px;}
+.ed:focus{border-color:var(–accent);background:rgba(245,200,66,0.08);}
+.ed.h{font-family:‘Space Mono’,monospace;font-weight:700;color:var(–accent);width:52px;text-align:right;}
+.ed.n{min-width:100px;color:var(–text2);font-size:11px;}
+.td-pay{font-family:‘Space Mono’,monospace;font-weight:700;font-size:12px;color:var(–accent2);white-space:nowrap;}
+.td-run{font-family:‘Space Mono’,monospace;font-size:11px;color:var(–accent3);font-weight:700;white-space:nowrap;}
+
+.btn-add{display:flex;align-items:center;gap:7px;background:var(–surface2);border:1px dashed var(–border);color:var(–text2);font-size:12px;padding:9px 13px;border-radius:8px;cursor:pointer;margin-top:7px;width:100%;font-family:‘DM Sans’,sans-serif;}
+.btn-del{background:transparent;border:none;cursor:pointer;color:var(–text3);font-size:15px;padding:2px 4px;border-radius:4px;}
+.btn-del:active{color:var(–danger);}
+
+.foot{margin:20px 18px 0;padding:12px 14px;background:var(–surface2);border-left:3px solid var(–accent);border-radius:0 8px 8px 0;font-size:11px;color:var(–text2);line-height:1.8;}
+.foot strong{color:var(–text);}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:200;display:none;align-items:flex-end;justify-content:center;padding:0;}
+.overlay.show{display:flex;}
+.modal{background:var(–surface);border:1px solid var(–border);border-radius:20px 20px 0 0;padding:22px 18px;width:100%;max-height:85vh;overflow-y:auto;}
+.modal h3{font-family:‘Space Mono’,monospace;font-size:15px;color:var(–accent);margin-bottom:5px;}
+.modal p{font-size:12px;color:var(–text2);margin-bottom:12px;}
+.prev-list{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+.prev-row{background:var(–surface2);border:1px solid var(–border);border-radius:8px;padding:10px 12px;font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.pr-date{font-family:‘Space Mono’,monospace;font-weight:700;color:var(–accent);min-width:55px;}
+.pr-hrs{font-family:‘Space Mono’,monospace;color:var(–accent2);margin-left:auto;font-weight:700;}
+.pr-badge{font-size:10px;padding:2px 7px;border-radius:99px;font-weight:700;}
+.modal-btns{display:flex;gap:10px;}
+.btn-ok{flex:1;background:var(–accent2);color:#000;border:none;padding:13px;border-radius:10px;font-weight:700;cursor:pointer;font-size:14px;}
+.btn-no{flex:1;background:var(–surface2);color:var(–text2);border:1px solid var(–border);padding:13px;border-radius:10px;font-weight:600;cursor:pointer;font-size:14px;}
+</style>
+
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="header-name">Manny's Time Card</div>
+      <div class="header-sub">Quality Inn · Auto-saves everything ✓</div>
+    </div>
+    <div class="rate-box">
+      <span style="color:var(--accent);font-weight:700;font-size:14px;">$</span>
+      <input class="rate-input" type="number" id="hourlyRate" value="9" min="1" step="0.5" oninput="saveAndRecalc()">
+      <span style="font-size:11px;color:var(--text2)">/hr</span>
+    </div>
+  </div>
+</div>
+
+<div class="save-bar">
+  <div class="save-indicator">
+    <div class="save-dot" id="saveDot"></div>
+    <span id="saveText" style="color:var(--text2);font-size:11px;">All data saved on this phone</span>
+  </div>
+  <div class="install-hint">📌 Safari → Share → Add to Home Screen</div>
+</div>
+
+<div class="scan-bar">
+  <button class="scan-btn" onclick="document.getElementById('fileInput').click()">📷 Scan Photo</button>
+  <input type="file" id="fileInput" accept="image/*" onchange="handlePhoto(event)">
+  <div class="scan-hint">Take a photo of your paper timesheet → AI reads it → added automatically!</div>
+  <div class="scan-status" id="scanStatus"></div>
+</div>
+
+<div class="stats-bar">
+  <div class="stat"><div class="stat-label">Total Hours</div><div class="stat-val gold" id="s-total-h">—</div></div>
+  <div class="stat"><div class="stat-label">Total Pay</div><div class="stat-val green" id="s-total-p">—</div></div>
+  <div class="stat"><div class="stat-label">Jan–Feb 5</div><div class="stat-val blue" id="s-p1">—</div></div>
+  <div class="stat"><div class="stat-label">Feb 6–28</div><div class="stat-val blue" id="s-p2">—</div></div>
+  <div class="stat"><div class="stat-label">March+</div><div class="stat-val pink" id="s-p3">—</div></div>
+  <div class="stat"><div class="stat-label">Shifts</div><div class="stat-val gold" id="s-shifts">—</div></div>
+</div>
+
+<div class="goal-section">
+  <div class="goal-header">
+    <div class="goal-title">🎯 Earnings Goal</div>
+    <div class="goal-row">
+      <span style="font-size:11px;color:var(--text2);">Target: $</span>
+      <input class="goal-input" type="number" id="goalAmt" value="3000" min="0" step="100" oninput="saveAndRecalc()">
+    </div>
+  </div>
+  <div class="progress-bg"><div class="progress-fill" id="progBar" style="width:0%"></div></div>
+  <div class="goal-stats">
+    <div class="goal-stat">Earned: <span id="g-earned">$0</span></div>
+    <div class="goal-stat">Remaining: <span id="g-rem">$0</span></div>
+    <div class="goal-stat">Progress: <span id="g-pct">0%</span></div>
+    <div class="goal-stat">Extra hrs: <span id="g-hrs">—</span></div>
+    <div class="goal-stat">Extra shifts: <span id="g-shifts">—</span></div>
+    <div class="goal-stat">Last saved: <span id="g-saved">—</span></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-header"><div class="sdot" style="background:#3b82f6"></div><div class="sttl">January 17–31</div><div class="shrs" id="h-jan"></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Day</th><th>Date</th><th>In</th><th>Out</th><th>Hrs</th><th>Pay</th><th>Total</th><th>Notes</th><th></th></tr></thead><tbody id="tb-jan"></tbody></table></div>
+  <button class="btn-add" onclick="addRow('jan')">+ Add shift</button>
+</div>
+
+<div class="section">
+  <div class="section-header"><div class="sdot" style="background:#f5c842"></div><div class="sttl">Feb 1–5</div><div class="shrs" id="h-trans"></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Day</th><th>Date</th><th>In</th><th>Out</th><th>Hrs</th><th>Pay</th><th>Total</th><th>Notes</th><th></th></tr></thead><tbody id="tb-trans"></tbody></table></div>
+  <button class="btn-add" onclick="addRow('trans')">+ Add shift</button>
+</div>
+
+<div class="section">
+  <div class="section-header"><div class="sdot" style="background:#4ade80"></div><div class="sttl">February 6–28</div><div class="shrs" id="h-feb"></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Day</th><th>Date</th><th>In</th><th>Out</th><th>Hrs</th><th>Pay</th><th>Total</th><th>Notes</th><th></th></tr></thead><tbody id="tb-feb"></tbody></table></div>
+  <button class="btn-add" onclick="addRow('feb')">+ Add shift</button>
+</div>
+
+<div class="section">
+  <div class="section-header"><div class="sdot" style="background:#fb7185"></div><div class="sttl">March & Beyond</div><div class="shrs" id="h-mar"></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Day</th><th>Date</th><th>In</th><th>Out</th><th>Hrs</th><th>Pay</th><th>Total</th><th>Notes</th><th></th></tr></thead><tbody id="tb-mar"></tbody></table></div>
+  <button class="btn-add" onclick="addRow('mar')">+ Add shift</button>
+</div>
+
+<div class="foot">
+  <strong>💾 Auto-saves:</strong> Every change is saved automatically on this phone. Close and reopen — your data is still here.<br>
+  <strong>📷 Photo scan:</strong> Tap "Scan Photo" → pick your handwritten timesheet → AI reads and adds rows.<br>
+  <strong>📌 Install as app:</strong> Safari → Share button → "Add to Home Screen"
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3>📋 Shifts found in photo</h3>
+    <p>Review what AI read, then confirm:</p>
+    <div class="prev-list" id="prevList"></div>
+    <div class="modal-btns">
+      <button class="btn-no" onclick="closeModal()">Cancel</button>
+      <button class="btn-ok" onclick="confirmRows()">✓ Add Shifts</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DEFAULT DATA ──────────────────────────────────────────────────────────────
+const DEFAULT = {
+  rate: 9, goal: 3000,
+  jan:[
+    {day:"Saturday",  date:"1/17",in:"8 am",   out:"12 pm",  hours:4,  notes:"With AV & Judy"},
+    {day:"Sunday",    date:"1/18",in:"12 pm",  out:"6 pm",   hours:6,  notes:"With AV & Judy"},
+    {day:"Monday",    date:"1/19",in:"5 pm",   out:"9 pm",   hours:4,  notes:"With AV & Judy"},
+    {day:"Thursday",  date:"1/22",in:"7 pm",   out:"8 pm",   hours:1,  notes:""},
+    {day:"Saturday",  date:"1/24",in:"11 am",  out:"7 pm",   hours:8,  notes:""},
+    {day:"Wednesday", date:"1/28",in:"3 pm",   out:"11 pm",  hours:8,  notes:""},
+    {day:"Saturday",  date:"1/31",in:"3 pm",   out:"8 pm",   hours:5,  notes:"1 hr shopping for breakfast"},
+  ],
+  trans:[
+    {day:"Sunday",    date:"2/1", in:"3 pm",   out:"11 pm",  hours:8,  notes:""},
+    {day:"Tuesday",   date:"2/3", in:"7 pm",   out:"11 pm",  hours:4,  notes:""},
+    {day:"Wednesday", date:"2/4", in:"3 pm",   out:"11:38 pm",hours:8.5,notes:"Verni came late"},
+    {day:"Thursday",  date:"2/5", in:"3 pm",   out:"7 pm",   hours:4,  notes:"Period total: 60.5 hrs"},
+  ],
+  feb:[
+    {day:"Friday",    date:"2/6", in:"11 pm",  out:"7 am",   hours:8,  notes:""},
+    {day:"Saturday",  date:"2/7", in:"3 pm",   out:"7 pm",   hours:4,  notes:""},
+    {day:"Sunday",    date:"2/8", in:"7 pm",   out:"11 pm",  hours:4,  notes:""},
+    {day:"Tuesday",   date:"2/10",in:"7 pm",   out:"11 pm",  hours:4,  notes:""},
+    {day:"Wednesday", date:"2/11",in:"7 pm",   out:"11 pm",  hours:4,  notes:""},
+    {day:"Friday",    date:"2/13",in:"11 pm",  out:"7 am",   hours:8,  notes:""},
+    {day:"Saturday",  date:"2/14",in:"11 pm",  out:"7 am",   hours:8,  notes:""},
+    {day:"Tuesday",   date:"2/17",in:"3 pm",   out:"8 pm",   hours:5,  notes:"Management: 1 extra hr"},
+    {day:"Wednesday", date:"2/18",in:"3 pm",   out:"11 pm",  hours:8,  notes:""},
+    {day:"Thursday",  date:"2/19",in:"7 pm",   out:"11 pm",  hours:4,  notes:""},
+    {day:"Friday",    date:"2/20",in:"11 pm",  out:"7 am",   hours:8,  notes:""},
+    {day:"Saturday",  date:"2/21",in:"11 pm",  out:"7 am",   hours:8,  notes:""},
+    {day:"Sunday",    date:"2/22",in:"7 pm",   out:"11 pm",  hours:4,  notes:""},
+    {day:"Wed/Thu",   date:"2/25",in:"3 pm",   out:"7 pm",   hours:4,  notes:""},
+    {day:"Thursday",  date:"2/26",in:"7 pm",   out:"11 pm",  hours:4,  notes:""},
+    {day:"Friday",    date:"2/27",in:"11 pm",  out:"7 am",   hours:9,  notes:""},
+    {day:"Saturday",  date:"2/28",in:"11 pm",  out:"7 am",   hours:8,  notes:"Till Feb end"},
+  ],
+  mar:[
+    {day:"Tuesday",   date:"3/3", in:"7 pm",   out:"11 pm",  hours:4,  notes:""},
+    {day:"Wednesday", date:"3/4", in:"3 pm",   out:"11 pm",  hours:8,  notes:""},
+    {day:"Thursday",  date:"3/5", in:"1 pm",   out:"5 pm",   hours:4,  notes:""},
+    {day:"Friday",    date:"3/6", in:"11 pm",  out:"7 am",   hours:8,  notes:""},
+    {day:"Saturday",  date:"3/7", in:"11 pm",  out:"7 am",   hours:8,  notes:""},
+    {day:"Monday",    date:"3/10",in:"3 pm",   out:"11 pm",  hours:8,  notes:""},
+  ]
+};
+
+// ── LOAD / SAVE ───────────────────────────────────────────────────────────────
+const STORE_KEY = 'manny_timecard_v1';
+let data, saveTimer;
+
+function loadData() {
+  try {
+    const saved = localStorage.getItem(STORE_KEY);
+    if (saved) {
+      data = JSON.parse(saved);
+      document.getElementById('hourlyRate').value = data.rate || 9;
+      document.getElementById('goalAmt').value = data.goal || 3000;
+      return;
+    }
+  } catch(e) {}
+  data = JSON.parse(JSON.stringify(DEFAULT));
+}
+
+function saveData() {
+  const dot = document.getElementById('saveDot');
+  const txt = document.getElementById('saveText');
+  dot.className = 'save-dot saving';
+  txt.textContent = 'Saving...';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      data.rate = parseFloat(document.getElementById('hourlyRate').value) || 9;
+      data.goal = parseFloat(document.getElementById('goalAmt').value) || 3000;
+      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+      dot.className = 'save-dot';
+      const now = new Date();
+      txt.textContent = 'Saved at ' + now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+      document.getElementById('g-saved').textContent = now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    } catch(e) {
+      txt.textContent = 'Save failed';
+    }
+  }, 600);
+}
+
+function saveAndRecalc() { saveData(); recalcAll(); }
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+const ROW_CLASS = {jan:'r-jan',trans:'r-trans',feb:'r-feb',mar:'r-mar'};
+let pending = [];
+
+function getBase(key) {
+  if(key==='jan')   return 0;
+  if(key==='trans') return tot('jan');
+  if(key==='feb')   return tot('jan')+tot('trans');
+  return tot('jan')+tot('trans')+tot('feb');
+}
+function tot(k) { return (data[k]||[]).reduce((s,r)=>s+(parseFloat(r.hours)||0),0); }
+function esc(s) { return String(s||'').replace(/"/g,'&quot;'); }
+
+function renderSection(key) {
+  const tb = document.getElementById('tb-'+key);
+  tb.innerHTML = '';
+  const rate = parseFloat(document.getElementById('hourlyRate').value)||9;
+  let run = getBase(key);
+  (data[key]||[]).forEach((row,i) => {
+    const h = parseFloat(row.hours)||0;
+    run += h;
+    const tr = document.createElement('tr');
+    tr.className = ROW_CLASS[key];
+    tr.innerHTML = `
+      <td><input class="ed" value="${esc(row.day)}" onchange="data['${key}'][${i}].day=this.value;saveData()"></td>
+      <td><input class="ed" style="width:48px" value="${esc(row.date)}" onchange="data['${key}'][${i}].date=this.value;saveData()"></td>
+      <td><input class="ed" style="width:66px" value="${esc(row.in)}" onchange="data['${key}'][${i}].in=this.value;saveData()"></td>
+      <td><input class="ed" style="width:74px" value="${esc(row.out)}" onchange="data['${key}'][${i}].out=this.value;saveData()"></td>
+      <td><input class="ed h" type="number" value="${h}" min="0" step="0.5" onchange="data['${key}'][${i}].hours=parseFloat(this.value)||0;saveAndRecalc()"></td>
+      <td class="td-pay">$${(h*rate).toFixed(2)}</td>
+      <td class="td-run">${run.toFixed(1)}h</td>
+      <td><input class="ed n" value="${esc(row.notes)}" onchange="data['${key}'][${i}].notes=this.value;saveData()"></td>
+      <td><button class="btn-del" onclick="data['${key}'].splice(${i},1);saveAndRecalc()">×</button></td>`;
+    tb.appendChild(tr);
+  });
+}
+
+function addRow(key) {
+  if (!data[key]) data[key] = [];
+  data[key].push({day:'',date:'',in:'',out:'',hours:0,notes:''});
+  saveAndRecalc();
+  setTimeout(() => {
+    const tb = document.getElementById('tb-'+key);
+    const last = tb.lastElementChild;
+    if(last) { last.scrollIntoView({behavior:'smooth',block:'center'}); last.querySelector('input')?.focus(); }
+  }, 60);
+}
+
+function recalcAll() {
+  ['jan','trans','feb','mar'].forEach(renderSection);
+  const rate = parseFloat(document.getElementById('hourlyRate').value)||9;
+  const j=tot('jan'), t=tot('trans'), f=tot('feb'), m=tot('mar');
+  const total=j+t+f+m, pay=total*rate;
+  const shifts=(data.jan||[]).length+(data.trans||[]).length+(data.feb||[]).length+(data.mar||[]).length;
+
+  document.getElementById('s-total-h').textContent = total.toFixed(1)+'h';
+  document.getElementById('s-total-p').textContent = '$'+pay.toFixed(0);
+  document.getElementById('s-p1').textContent = (j+t).toFixed(1)+'h';
+  document.getElementById('s-p2').textContent = f.toFixed(1)+'h';
+  document.getElementById('s-p3').textContent = m.toFixed(1)+'h';
+  document.getElementById('s-shifts').textContent = shifts;
+
+  document.getElementById('h-jan').textContent   = j.toFixed(1)+'h · $'+(j*rate).toFixed(0);
+  document.getElementById('h-trans').textContent = t.toFixed(1)+'h · $'+(t*rate).toFixed(0);
+  document.getElementById('h-feb').textContent   = f.toFixed(1)+'h · $'+(f*rate).toFixed(0);
+  document.getElementById('h-mar').textContent   = m.toFixed(1)+'h · $'+(m*rate).toFixed(0);
+
+  const goal = parseFloat(document.getElementById('goalAmt').value)||3000;
+  const pct = Math.min(100,(pay/goal)*100);
+  const rem = Math.max(0,goal-pay);
+  const xh = rem/rate;
+  document.getElementById('progBar').style.width = pct.toFixed(1)+'%';
+  document.getElementById('g-earned').textContent  = '$'+pay.toFixed(2);
+  document.getElementById('g-rem').textContent     = '$'+rem.toFixed(2);
+  document.getElementById('g-pct').textContent     = pct.toFixed(1)+'%';
+  document.getElementById('g-hrs').textContent     = xh>0 ? xh.toFixed(1)+' hrs' : '✅ Done!';
+  document.getElementById('g-shifts').textContent  = xh>0 ? (xh/8).toFixed(1)+' shifts' : '✅ Done!';
+}
+
+// ── PHOTO SCAN ────────────────────────────────────────────────────────────────
+async function handlePhoto(e) {
+  const file = e.target.files[0]; if(!file) return;
+  e.target.value = '';
+  setStatus('loading','🔍 AI is reading your timesheet...');
+
+  const b64 = await new Promise((res,rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.onerror = () => rej(new Error('Read failed'));
+    r.readAsDataURL(file);
+  });
+
+  const prompt = `Look at this handwritten work timesheet photo. Extract every shift.
+Return ONLY a raw JSON array, no markdown, no explanation.
+Fields per object: "day" (e.g."Tuesday"), "date" (e.g."3/3"), "in" (e.g."7 pm"), "out" (e.g."11 pm"), "hours" (number), "notes" (string), "section" ("jan"=Jan17-31, "trans"=Feb1-5, "feb"=Feb6-28, "mar"=March+)
+Example: [{"day":"Tuesday","date":"3/3","in":"7 pm","out":"11 pm","hours":4,"notes":"","section":"mar"}]`;
+
+  try {
+    const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        model:"claude-sonnet-4-20250514", max_tokens:1000,
+        messages:[{role:"user",content:[
+          {type:"image",source:{type:"base64",media_type:file.type,data:b64}},
+          {type:"text",text:prompt}
+        ]}]
+      })
+    });
+    const result = await resp.json();
+    const txt = result.content?.map(b=>b.text||'').join('').trim().replace(/```json|```/g,'').trim();
+    const rows = JSON.parse(txt);
+    if(!Array.isArray(rows)||rows.length===0) throw new Error("No shifts found. Try a clearer photo.");
+    pending = rows;
+    showModal(rows);
+    setStatus('success',`✅ Found ${rows.length} shift${rows.length>1?'s':''}! Review below.`);
+  } catch(err) {
+    setStatus('error','❌ '+(err.message||'Could not read. Try better lighting.'));
+  }
+}
+
+function setStatus(type,msg) {
+  const el = document.getElementById('scanStatus');
+  el.className = 'scan-status '+type;
+  el.textContent = msg;
+}
+
+const BADGE = {
+  jan:'background:rgba(59,130,246,0.2);color:#60a5fa',
+  trans:'background:rgba(245,200,66,0.2);color:#f5c842',
+  feb:'background:rgba(74,222,128,0.2);color:#4ade80',
+  mar:'background:rgba(251,113,133,0.2);color:#fb7185'
+};
+const BLABEL = {jan:'🔵 Jan',trans:'🟡 Feb 1–5',feb:'🟢 Feb',mar:'🔴 Mar+'};
+
+function showModal(rows) {
+  const list = document.getElementById('prevList');
+  list.innerHTML = '';
+  rows.forEach(row => {
+    const d = document.createElement('div');
+    d.className = 'prev-row';
+    const sec = row.section||'mar';
+    d.innerHTML = `
+      <span class="pr-date">${row.date||'?'}</span>
+      <span style="color:var(--text2)">${row.day||''}</span>
+      <span style="color:var(--text2)">${row.in||'?'} → ${row.out||'?'}</span>
+      <span class="pr-hrs">${row.hours||0}h</span>
+      <span class="pr-badge" style="${BADGE[sec]||BADGE.mar}">${BLABEL[sec]||'Mar+'}</span>
+      ${row.notes?`<span style="font-size:10px;color:var(--text3);width:100%">📝 ${row.notes}</span>`:''}`;
+    list.appendChild(d);
+  });
+  document.getElementById('overlay').classList.add('show');
+}
+
+function closeModal() { document.getElementById('overlay').classList.remove('show'); pending=[]; }
+
+function confirmRows() {
+  pending.forEach(row => {
+    const key = ['jan','trans','feb','mar'].includes(row.section)?row.section:'mar';
+    if(!data[key]) data[key]=[];
+    data[key].push({day:row.day||'',date:row.date||'',in:row.in||'',out:row.out||'',hours:parseFloat(row.hours)||0,notes:row.notes||''});
+  });
+  closeModal();
+  saveAndRecalc();
+  setStatus('success',`✅ ${pending.length} shifts added and saved!`);
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+loadData();
+recalcAll();
+</script>
+
+</body>
+</html>
